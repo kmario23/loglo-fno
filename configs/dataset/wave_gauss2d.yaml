@@ -1,0 +1,37 @@
+# @package _global_
+# 2D wave equation in a spatially varying medium (Wave-Gauss, Poseidon): 10512 trajectories x 16 timesteps on 128 x 128
+# 10212 trajectories for training (153180 one-step samples), 60 for validation (900) and 240 for testing (3600).
+
+dataset:
+  name: wave_gauss2d
+  # Poseidon's Wave-Gauss (https://huggingface.co/datasets/camlab-ethz/Wave-Gauss): the directory with the downloaded
+  # solution_*.nc and c_0.nc, or one file with both variables; read on demand, so local storage is fastest
+  path: data/poseidon/Wave-Gauss
+  test_split: test           # evaluated with the kept checkpoints after training; null: no test split
+  spatial_dim: 2
+  num_channels: 2            # displacement u, propagation field c (constant in time; the model learns to copy it)
+  pde_param_dim: 1           # not used: the PDE has no parameter that varies besides c
+  reduced_resolution: 1
+  normalize: true            # z-score with Poseidon's statistics
+
+seed: 2325
+
+model:
+  width: 32
+  modes: 20
+  patch_sizes: [16]
+  use_hfp: true
+  apply_highfreq_noise: true
+
+train:
+  batch_size: 256
+  num_workers: 10
+  sphere_loss: false
+  sphere_loss_patch_size: 16
+  grad_clip_value: 0.07
+
+optim:
+  lr: 4.4e-3
+
+eval:
+  rollout_steps: [6, 16]     # 5 and 15 (all) predicted steps

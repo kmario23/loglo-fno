@@ -1,0 +1,40 @@
+# @package _global_
+# 2D Diffusion-Reaction (PDEBench): 1000 trajectories x 101 timesteps on 128 x 128
+# Autoregressive training: the model gets the first 10 states and predicts the other 91, one at a time.
+# Train on the last 900 trajectories, validate on the first 100.
+
+dataset:
+  name: diff_react2d
+  # PDEBench 2D Diffusion-Reaction (https://github.com/pdebench/PDEBench); read on demand, so local storage is fastest
+  path: data/pdebench/2D_diff-react_NA_NA.h5
+  spatial_dim: 2
+  num_channels: 2            # activator, inhibitor
+  initial_step: 10           # states in the input of the model
+  pde_param_dim: 1           # not used: the PDE has no varying parameter
+  reduced_resolution: 1
+
+seed: 1729
+
+model:
+  width: 24
+  modes: 10
+  patch_sizes: [8]
+  use_hfp: true
+
+train:
+  epochs: 500
+  batch_size: 8
+  num_workers: 10
+  rollout_steps: 101         # all states; 91 predicted steps
+  sphere_loss: false
+  sphere_loss_patch_size: 8
+
+optim:
+  name: adam
+  lr: 8.0e-4
+
+scheduler:
+  step_size: 100
+
+eval:
+  rollout_steps: [101]

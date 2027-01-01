@@ -1,0 +1,44 @@
+# @package _global_
+# 3D turbulent radiative layer (The Well): trajectories of 101 timesteps on 128 x 128 x 256, one file per cooling time tcool
+# Expects <path>/train, <path>/valid and <path>/test directories of HDF5 files, one per tcool (9 values):
+# 8 trajectories per file in train (7200 one-step samples), 1 in valid and test (900 samples each).
+# Batch size 16 needs 2 GPUs (about 54 GB per 8 samples): torchrun --nproc_per_node=2 scripts/train.py dataset=trl3d
+
+dataset:
+  name: trl3d
+  # The Well's turbulent_radiative_layer_3D (https://github.com/PolymathicAI/the_well)
+  path: data/the_well/turbulent_radiative_layer_3D
+  train_split: train
+  val_split: valid
+  test_split: test           # evaluated with the kept checkpoints after training; null: no test split
+  spatial_dim: 3
+  num_channels: 5            # density, pressure, velocity x, y, z
+  pde_param_dim: 1           # cooling time tcool
+  reduced_resolution: 2      # 128 x 128 x 256 -> 64 x 64 x 128
+  normalize: true            # z-score with The Well's statistics
+
+model:
+  width: 52
+  modes: 12
+  patch_sizes: [[16, 16, 32]]   # p x p x 2p patches, since z is twice as long as x and y
+  use_hfp: true
+  apply_highfreq_noise: true
+  use_pde_param: true
+
+train:
+  epochs: 50
+  batch_size: 16
+  num_workers: 32
+  radial_binned_spectral_loss_domain_lengths: [1.0, 1.0, 2.0]
+  grad_clip_norm: 5.0
+
+optim:
+  lr: 4.0e-3
+  weight_decay: 0.1
+
+scheduler:
+  step_size: 10
+
+eval:
+  rollout_steps: [31]
+  vrmse_time_windows: [[6, 12], [13, 30]]   # as in The Well

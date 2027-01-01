@@ -1,0 +1,81 @@
+# One-step training of LOGLO-FNO: predict the state at t+1 from the state at t. With train.rollout_steps, autoregressive
+# training: predict whole trajectories step by step, and train on all predictions.
+#
+# Shared defaults live here; configs/dataset/<name>.yaml sets the data and overrides what differs per dataset.
+# Pick a dataset and override any field from the command line, e.g.
+#   python scripts/train.py dataset=kflow2d optim.lr=1e-3 model.modes=32
+#   torchrun --nproc_per_node=2 scripts/train.py dataset=trl3d
+# The config is stored in the checkpoints, which scripts/evaluate.py evaluates (see eval below).
+
+defaults:
+  - _self_
+  - dataset: cns_turb2d
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .
+
+seed: 1729
+checkpoint_dir: checkpoints/${dataset.name}   # where the checkpoints are written
+run_name: null               # name of the checkpoints (<run_name>.pt, <run_name>_freq.pt) and wandb run;
+                             # null: built from the dataset, modes, width, patch size, learning rate, seed,
+                             # radial_binned_spectral_loss and rollout_steps
+
+model:                       # LOGLO_FNO (loglo_fno/model.py)
+  width: 64                  # hidden channels
+  num_layers: 4
+  modes: 16                  # global Fourier modes per axis
+  patch_sizes: [16]          # one local branch per entry; an int, or one size per spatial dim
+  use_hfp: false             # high-frequency propagation branch
+  apply_highfreq_noise: false
+  noise_scale_factor: 0.025
+  use_pde_param: false       # append the PDE parameters (e.g., Mach number) to the input
+  share_local_spectral_convs_across_layers: true
+  share_fno_skip_global_local: true
+  use_warp: false            # spectral convs with the Warp kernels of loglo_fno/warp_spectral.py:
+                             # same parameters and results, ~1.1-1.4x faster training (needs warp-lang)
+
+train:
+  epochs: 136
+  batch_size: 64             # in total; split evenly over the GPUs with torchrun
+  num_workers: 16            # data loading workers per process
+  val_every: 1               # validate (and save checkpoints) every n epochs; gives a warning if not 1, since the
+                             # epochs after the last validation are not saved
+  rollout_steps: null        # null: one-step training, from one input state; n: autoregressive training on the first n
+                             # states of each trajectory, including the initial ones; at most all its states
+  objective: mse             # loss to minimize: mse (summed over the predicted steps) | rel_l2 (relative L2 error)
+  radial_binned_spectral_loss: true   # add the radial binned spectral loss to the objective; false: only log it
+  radial_binned_spectral_loss_bands: [mid, high]   # the penalized frequency bands: low, mid, high
+  radial_binned_spectral_loss_i_low: 4   # radial wavenumber bins: low < i_low <= mid < i_high <= high
+  radial_binned_spectral_loss_i_high: 12
+  radial_binned_spectral_loss_domain_lengths: [1.0, 1.0, 1.0]   # Lx, Ly, Lz used to scale the spectral error
+  sphere_loss: false         # add the SPHERE loss (spectral error of patches) to the objective
+  sphere_loss_patch_size: null   # patch size of that loss; null: the largest model patch size
+  grad_clip_norm: null       # clip gradients to this total norm
+  grad_clip_value: null      # clip each gradient entry to [-value, value]
+
+optim:
+  name: adamw                # adam | adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  amsgrad: true              # adamw only
+
+scheduler:
+  name: StepLR               # StepLR | MultiStepLR | CosineAnnealingLR (stepped every epoch) | OneCycleLR (every batch)
+  step_size: 33              # StepLR
+  gamma: 0.5                 # StepLR, MultiStepLR
+  milestones: []             # MultiStepLR
+
+eval:                        # scripts/evaluate.py
+  rollout_steps: [6]         # lengths of the trajectories for autoregressive evaluation, including the initial states
+  vrmse_time_windows: []     # [[first, last], ...] of predicted steps (1: first prediction; both inclusive)
+                             # over which vRMSE is also averaged
+
+wandb:
+  enabled: false
+  project: loglo-fno
+  entity: null               # your wandb user or team; null: your default entity
+  group: ${dataset.name}

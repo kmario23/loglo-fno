@@ -1,0 +1,19 @@
+# The environment the results were produced with:
+#   mamba env create -f environment.yml && mamba activate loglofno
+# PyTorch is the CUDA 13.2 build; for another CUDA version, pick the matching wheel from https://pytorch.org.
+name: loglofno
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.18
+  - numpy=2.5.5
+  - h5py=3.16.0
+  - pip=26.3.1
+  - pip:
+    - --extra-index-url https://download.pytorch.org/whl/cu132
+    - torch==2.16.0+cu132
+    - einops==0.8.2
+    - hydra-core==1.4.0.dev6     # pre-release, for Python 3.13 support
+    - omegaconf==2.4.0
+    - wandb==0.32.0              # optional, for wandb.enabled=true
+    - warp-lang==1.20.1          # optional, for model.use_warp=true; for older drivers, see https://github.com/NVIDIA/warp

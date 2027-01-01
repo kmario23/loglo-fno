@@ -1,0 +1,34 @@
+# @package _global_
+# 2D Kolmogorov flow at Re=5000 (Li et al., 2022): 100 trajectories x 501 timesteps on 128 x 128
+# Train on (t, t+1) pairs over timesteps 99..499 of the first 90 trajectories, validate on the last 10.
+# Batch size 256 needs about 66 GB of GPU memory, i.e. one 80 GB GPU.
+
+dataset:
+  name: kflow2d
+  # from the Markov neural operator (https://github.com/neuraloperator/markov_neural_operator)
+  path: data/mno/2D_NS_Kolmogorov_Re5000.npy
+  spatial_dim: 2
+  num_channels: 1            # vorticity
+  pde_param_dim: 1           # Reynolds number
+  reduced_resolution: 1
+
+seed: 9696
+
+model:
+  width: 65
+  modes: 40
+  patch_sizes: [16]
+  use_hfp: true
+  apply_highfreq_noise: true
+
+train:
+  batch_size: 256
+  num_workers: 10
+  sphere_loss: false
+  sphere_loss_patch_size: 16
+  grad_clip_value: 0.07
+
+optim:
+  name: adamw
+  lr: 4.4e-3
+  weight_decay: 1.0e-4

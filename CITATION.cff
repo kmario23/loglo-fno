@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: If you use this code, please cite the paper below.
+type: software
+title: LOGLO-FNO
+version: 1.0.0
+license: MIT
+url: https://kmario23.github.io/loglo-fno/
+repository-code: https://github.com/kmario23/loglo-fno
+authors:
+  - family-names: Kalimuthu
+    given-names: Marimuthu
+  - family-names: Holzmüller
+    given-names: David
+  - family-names: Niepert
+    given-names: Mathias
+preferred-citation:
+  type: article
+  title: "LOGLO-FNO: Efficient Learning of Local and Global Features in Fourier Neural Operators"
+  authors:
+    - family-names: Kalimuthu
+      given-names: Marimuthu
+    - family-names: Holzmüller
+      given-names: David
+    - family-names: Niepert
+      given-names: Mathias
+  journal: Transactions on Machine Learning Research
+  issn: 2835-8856
+  year: 2025
+  url: https://openreview.net/forum?id=MQ1dRdHTpi
+  notes: J2C Certification

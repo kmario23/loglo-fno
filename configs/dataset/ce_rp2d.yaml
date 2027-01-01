@@ -1,0 +1,38 @@
+# @package _global_
+# 2D compressible Euler four-quadrant Riemann problem (CE-RP, Poseidon): 10000 trajectories x 21 timesteps on 128 x 128
+# 9640 trajectories for training (192800 one-step samples), 120 for validation (2400) and 240 for testing (4800).
+
+dataset:
+  name: ce_rp2d
+  # Poseidon's CE-RP (https://huggingface.co/datasets/camlab-ethz/CE-RP): the directory with the downloaded data_*.nc,
+  # or one file with all trajectories; read on demand, so local storage is fastest
+  path: data/poseidon/CE-RP
+  test_split: test           # evaluated with the kept checkpoints after training; null: no test split
+  spatial_dim: 2
+  num_channels: 4            # density, horizontal velocity, vertical velocity, pressure
+  pde_param_dim: 1           # not used: the PDE has no varying parameter
+  reduced_resolution: 1
+  normalize: true            # z-score with Poseidon's statistics
+
+seed: 1832
+
+model:
+  width: 65
+  modes: 40
+  patch_sizes: [16]
+  use_hfp: true
+  apply_highfreq_noise: true
+
+train:
+  batch_size: 256
+  num_workers: 10
+  sphere_loss: false
+  sphere_loss_patch_size: 16
+  grad_clip_value: 0.07
+
+optim:
+  lr: 4.4e-3
+  weight_decay: 4.0e-4
+
+eval:
+  rollout_steps: [6, 11, 16, 21]   # 5, 10, 15 and 20 (all) predicted steps
